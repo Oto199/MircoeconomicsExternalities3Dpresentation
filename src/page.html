@@ -67,6 +67,7 @@ tr.best td{color:var(--green)}
 #bar .b{min-width:44px}
 #count{font:600 14px Sora,Inter,sans-serif;min-width:52px;text-align:center}
 #hint{color:var(--mut);font-size:12.5px}
+#wm{color:var(--mut);opacity:.7;font:500 12px Inter,sans-serif;padding-left:10px;border-left:1px solid var(--line)}
 kbd{font:600 11px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--ink)}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:var(--bg);transition:opacity .6s}
 #load div{text-align:center;color:var(--mut)}#load h1{color:var(--ink);margin-bottom:8px}
@@ -74,7 +75,7 @@ kbd{font:600 11px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
  #side{left:8px;right:8px;top:8px;bottom:auto;width:auto;height:62px;flex-direction:row;padding:6px}
  .th{flex:none;grid-template-columns:24px auto;min-height:48px}.th span{display:none}
  #panel{left:8px;right:8px;top:auto;bottom:70px;width:auto;height:46vh;padding:16px}
- #bar{bottom:8px}#hint{display:none}
+ #bar{bottom:8px;gap:6px}#hint{display:none}#wm{font-size:11px;padding-left:6px}
  h1{font-size:23px}h2{font-size:20px}
 }
 @media (max-width:420px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -205,6 +206,7 @@ kbd{font:600 11px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
  <button class="b" id="next" aria-label="Next slide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
  <button class="b" id="recenter" aria-label="Reset camera"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
  <span id="hint"><kbd>←</kbd> <kbd>→</kbd> slides · <kbd>Space</kbd> animate · drag to orbit</span>
+ <span id="wm">by Otar Kantidze</span>
 </div>
 
 <script>
