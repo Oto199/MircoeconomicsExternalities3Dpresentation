@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { gsap } from 'gsap';
 import qrcode from 'qrcode-generator';
 import { createFinale, CONTACT } from './finale.js';
+import { QUIZ, QUIZ_URL, QUIZ_SHORT, FIG4, fig4SVG } from './quiz-data.js';
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
@@ -209,7 +210,7 @@ class Chart3D {
   if (cfg.dwlPts) { const sh = new THREE.Shape(cfg.dwlPts.map(p => new THREE.Vector2(...this.v(...p))));
    this.dwl.geometry = new THREE.ExtrudeGeometry(sh, {depth:.9, bevelEnabled:false}); this.dwl.position.z = .05; this.dwl.visible = true;
    const cx = cfg.dwlPts.reduce((s, p) => s + this.v(...p)[0], 0) / 3, cy = cfg.dwlPts.reduce((s, p) => s + this.v(...p)[1], 0) / 3;
-   this.dwlLabel.setText('DWL ' + fmt(cfg.dwl)); this.dwlLabel.position.set(cx + 2.6, cy - 1.2, 1.6); this.dwlLabel.visible = true;
+   this.dwlLabel.setText(cfg.dwlText ?? 'DWL ' + fmt(cfg.dwl)); this.dwlLabel.position.set(cx + 2.6, cy - 1.2, 1.6); this.dwlLabel.visible = true;
   } else { this.dwl.visible = false; this.dwlLabel.visible = false; }
   this.marks.forEach(m => { this.g.remove(m); m.geometry?.dispose(); m.material.map?.dispose(); m.material.dispose(); }); this.marks = [];
   for (const mk of cfg.marks) { const [x, y] = this.v(mk.q, mk.p); if (x > this.w || y > this.h) continue;
@@ -521,7 +522,79 @@ const permit = () => box(1, .06, .7, std(C.green, {emissive:C.green, emissiveInt
  render(); scenes.push(sc);
 }
 
-/* ===== Slide 6: calculator ===== */
+/* ===== Slide 6: live quiz (questions in quiz-data.js, students answer on quiz.html) ===== */
+{
+ const g = new THREE.Group(), st = {i:0, rev:false};
+ // QR code for the students' quiz page, drawn on a canvas (used both in 3D and in the panel)
+ const qr = qrcode(0, 'M'); qr.addData(QUIZ_URL); qr.make(); const n = qr.getModuleCount();
+ const drawQR = cv => { const ctx = cv.getContext('2d'), W = cv.width, cell = Math.floor(W / (n + 6)), o = Math.floor((W - cell * n) / 2);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, W); ctx.fillStyle = '#0b0f18';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(o + c * cell, o + r * cell, cell, cell); };
+ drawQR($('qrc')); $('qurl').href = QUIZ_URL; $('qurl').textContent = QUIZ_SHORT;
+ const qcv = document.createElement('canvas'); qcv.width = qcv.height = 1024; drawQR(qcv);
+ const qtex = new THREE.CanvasTexture(qcv); qtex.colorSpace = THREE.SRGBColorSpace; qtex.magFilter = THREE.NearestFilter; qtex.generateMipmaps = false; qtex.minFilter = THREE.LinearFilter;
+ const board = new THREE.Group(); board.position.set(-18, 0, 3); board.rotation.y = .32; g.add(board);
+ board.add(cyl(.25, .35, 4, std(0x6b7289, {metalness:.7}), 0, 2, 0), cyl(1.6, 1.9, .3, std(0x26324d, {metalness:.6}), 0, .15, 0, 32));
+ board.add(box(9.4, 9.4, .4, std(0x26324d, {metalness:.6, emissive:C.gold, emissiveIntensity:.08}), 0, 8.6, -.25));
+ const qrPlane = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), new THREE.MeshBasicMaterial({map:qtex, toneMapped:false}));
+ qrPlane.position.set(0, 8.6, -.03); board.add(qrPlane);
+ const scanL = label('Scan for the quiz', {color:'#ffcc4d', h:.95}); scanL.position.set(0, 14.4, 0); board.add(scanL);
+ const qnum = label('', {h:.8}); qnum.position.set(0, 2.9, .6); board.add(qnum);
+ // chart for Figure 4 and the cigarette market
+ const chart = new Chart3D(22, 15); chart.g.position.set(-3.5, .6, -2); chart.g.rotation.y = -.1; g.add(chart.g);
+ const regions = Object.keys(FIG4.labels).map(k => { const s = label(k, {color:'#e8edf7', h:.9, bg:'rgba(8,12,22,.55)'}); s.userData.k = k; chart.g.add(s); return s; });
+ // Coase: joint profit bars
+ const bars = new THREE.Group(); bars.position.set(7.5, 0, -1); g.add(bars);
+ const colBox = (x, y0, hgt, col) => { const b = box(3.4, hgt, 3.4, std(col, {emissive:col, emissiveIntensity:.25})); b.position.set(x, y0 + hgt / 2, 0); bars.add(b); return b; };
+ const k = .1; // 0.1 units per $1k
+ colBox(-5, 0, 100 * k, C.blue); colBox(-5, 100 * k, 20 * k, C.green);
+ colBox(5, 0, 80 * k, C.blue); const hB = colBox(5, 80 * k, 50 * k, C.green);
+ const bl = (t, x, y, col, h = .8) => { const s = label(t, {color:col, h}); s.position.set(x, y, 2.2); bars.add(s); return s; };
+ bl('Plant $100k', -5, 5, '#5aa9ff', .6); bl('Hatchery $20k', -5, 11, '#3ddc97', .6); bl('Plant $80k', 5, 4, '#5aa9ff', .6); bl('Hatchery $50k', 5, 10.5, '#3ddc97', .6);
+ bl('No filter', -5, -.9, '#93a0b8', .75); bl('Filter', 5, -.9, '#93a0b8', .75);
+ bl('Total $120k', -5, 13.4, '#e8edf7'); const totB = bl('Total $130k', 5, 14.4, '#e8edf7');
+ const F = FIG4;
+ function cfgFor(i, rev) {
+  if (i < 2) {
+   const lines = [{key:'D', f:F.D, color:C.blue, label:'Demand'}, {key:'S', f:F.S, color:C.sup, label:'Private cost'}, {key:'X', f:F.X, color:C.orange, label:'Social cost', dash:true}];
+   const marks = [{q:F.Qs, p:F.Ps, label:'Q soc', color:'#ffcc4d'}, {q:F.Qm, p:F.Pm, label:'Q mkt', color:'#93a0b8'}];
+   if (i === 1 && rev) { lines.push({key:'P', f:() => 60, color:C.gold, label:'$60 floor'}); marks.push({q:42.5, p:60, label:'Q floor', color:'#e8edf7'}); }
+   return {qMax:F.qMax, pMax:F.pMax, lines, marks, dwl:0, dwlPts: i === 0 && rev ? F.regions.C : null, dwlText:'C = DWL'};
+  }
+  const tax = i === 6 && rev ? 2 : 0, m = market({a:12, b:1, c:2, d:1, E:2, type:'neg'}, tax, {qMax:8, pMax:12});
+  const showX = i > 4 || (i === 4 && rev), showDWL = (i === 5 && rev) || (i === 6 && !rev);
+  m.lines = m.lines.filter(L => L.key !== 'X' || showX);
+  m.marks = m.marks.filter(mk => mk.label.startsWith('Q*') ? (i > 5 || (i === 5 && rev)) : (i > 3 || rev));
+  if (!showDWL) m.dwlPts = null; m.dwlText = 'DWL = 1M GEL';
+  return m;
+ }
+ function show() {
+  const q = QUIZ[st.i], fig = st.i < 2, coase = st.i === 2;
+  chart.g.visible = !coase; bars.visible = coase;
+  if (!coase) chart.update(cfgFor(st.i, st.rev));
+  regions.forEach(s => { s.visible = fig; if (fig) { const [x, y] = chart.v(...F.labels[s.userData.k]); s.position.set(x, y, 1.4); } });
+  totB.setText(coase && st.rev ? 'Efficient: $130k' : 'Total $130k', coase && st.rev ? '#ffcc4d' : '#e8edf7');
+  hB.material.emissiveIntensity = coase && st.rev ? .8 : .25;
+  qnum.setText(`Question ${st.i + 1} / ${QUIZ.length}`);
+  let h = `<div class="qhead"><span>Question ${st.i + 1} / ${QUIZ.length}</span><span>${q.src}</span></div>`;
+  if (q.context) h += `<p class="note">${q.context}</p>`;
+  h += `<div class="qtext">${q.text}</div>`;
+  if (q.fig) h += `<div class="qfig">${fig4SVG({dwl: st.rev && st.i === 0, floor: st.rev && st.i === 1})}</div>`;
+  if (q.type === 'mc') h += q.options.map((o, k) => `<div class="qopt ${st.rev && k === q.answer ? 'right' : ''}"><b>${'ABCD'[k]}</b><span>${o}</span></div>`).join('');
+  if (st.rev) h += `<div class="qans"><b class="c-gr">Answer: ${q.type === 'mc' ? 'ABCD'[q.answer] + '. ' + q.options[q.answer] : q.fields.map(f => `${f.label} = ${f.v}`).join(', ')}</b><p>${q.explain}</p></div>`;
+  $('qcard').innerHTML = h;
+  $('qrev').firstChild.textContent = !st.rev ? 'Reveal answer ' : st.i < QUIZ.length - 1 ? 'Next question ' : 'Back to question 1 ';
+ }
+ const setQ = i => { st.i = (i + QUIZ.length) % QUIZ.length; st.rev = false; show(); };
+ const sc = {g, view:{pos:[-1, 12, 40], tgt:[-1, 7.5, 0], span:[46, 20]},
+  update(dt, t) { qrPlane.parent.position.y = Math.sin(t * 1.2) * .15; bars.children.forEach((b, j) => { if (b === hB && st.rev && st.i === 2) b.material.emissiveIntensity = .55 + .3 * Math.sin(t * 4); }); },
+  action() { if (!st.rev) { st.rev = true; show(); } else setQ(st.i + 1); }
+ };
+ $('qrev').onclick = () => sc.action(); $('qprev').onclick = () => setQ(st.i - 1); $('qnext').onclick = () => setQ(st.i + 1);
+ show(); scenes.push(sc);
+}
+
+/* ===== Slide 7: calculator ===== */
 {
  const g = new THREE.Group(); const chart = new Chart3D(26, 17); chart.g.position.set(-12, .6, 0); g.add(chart.g);
  const draw6 = chart2D($('f6')); const pedestal = cyl(16, 17, .6, std(0x141c2e, {metalness:.5}), 0, .3, 2, 64); g.add(pedestal);
@@ -551,7 +624,7 @@ const permit = () => box(1, .06, .7, std(C.green, {emissive:C.green, emissiveInt
  calc(); scenes.push(sc);
 }
 
-/* ===== Slide 7: keep exploring (shared with the International Trade site, see finale.js) ===== */
+/* ===== Slide 8: keep exploring (shared with the International Trade site, see finale.js) ===== */
 {
  const f = createFinale({THREE, gsap, qrcode, current:'externalities'});
  let timer = null;
@@ -576,6 +649,7 @@ const icons = ['<path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3
  '<path d="M12 22v-6M12 3l6 9H6zM12 8l5 8H7z"/>',
  '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
  '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+ '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
  '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/>',
  '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'];
 const sections = [...document.querySelectorAll('.slide')];

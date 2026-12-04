@@ -9,8 +9,9 @@ An interactive, slide-based 3D web app for a one-hour microeconomics recitation 
 | 3 | Subsidy | Tree planting: subsidy slider grows trees, Q 30 → 45, city cost $1,350 |
 | 4 | Coase theorem | Club vs. hotel: switch the legal right, try soundproofing ($3,000) or windows ($4,500), let them bargain |
 | 5 | Cap-and-trade | Plants A ($20/ton) and B ($50/ton): permit trade cuts cost from $3,500 to $2,000 |
-| 6 | Calculator | Enter any linear demand/supply and external harm or benefit to get Q market, Q*, tax/subsidy, revenue and DWL |
-| 7 | Keep exploring | Space assembles real QR codes for this site and the International Trade site (smoke condenses, containers stack); Q switches to dark-on-white scan mode; contact card |
+| 6 | Quiz | QR code opens `quiz.html` on students' phones: 7 practice-final questions (Q7, Q8, Q16, Q31a–d) with instant feedback and a score. Space reveals each answer on the projector with Figure 4, Coase profit bars and the cigarette market in 3D |
+| 7 | Calculator | Enter any linear demand/supply and external harm or benefit to get Q market, Q*, tax/subsidy, revenue and DWL |
+| 8 | Keep exploring | Space assembles real QR codes for this site and the International Trade site (smoke condenses, containers stack); Q switches to dark-on-white scan mode; contact card |
 
 ## Launch
 
@@ -22,7 +23,7 @@ An interactive, slide-based 3D web app for a one-hour microeconomics recitation 
 
 ## Edit and rebuild
 
-Source lives in `src/` (`page.html` for the slide text and layout, `app.js` for the 3D scenes and economics). `finale.js` (the last slide) is shared with the International Trade repo: change it in one, copy it to the other. After editing:
+Source lives in `src/` (`page.html` for the slide text and layout, `app.js` for the 3D scenes and economics). `quiz-data.js` holds the quiz questions (used by both the deck and `quiz.html`; source `src/quiz.html` + `src/quiz.js`). `finale.js` (the last slide) is shared with the International Trade repo: change it in one, copy it to the other. After editing:
 
 ```bash
 npm install
