@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "gsap": "3.12.5",
+    "qrcode-generator": "^1.4.4",
     "three": "0.160.0"
   },
   "devDependencies": {

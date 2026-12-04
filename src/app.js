@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { gsap } from 'gsap';
+import qrcode from 'qrcode-generator';
+import { createFinale, CONTACT } from './finale.js';
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
@@ -549,6 +551,23 @@ const permit = () => box(1, .06, .7, std(C.green, {emissive:C.green, emissiveInt
  calc(); scenes.push(sc);
 }
 
+/* ===== Slide 7: keep exploring (shared with the International Trade site, see finale.js) ===== */
+{
+ const f = createFinale({THREE, gsap, qrcode, current:'externalities'});
+ let timer = null;
+ const sync = () => { $('fgo').firstChild.textContent = f.assembled ? 'Scatter ' : 'Assemble '; $('fscan').setAttribute('aria-pressed', f.scanOn); };
+ const mail = $('fmail'); mail.textContent = CONTACT.email; mail.href = 'mailto:' + CONTACT.email;
+ const sc = {g:f.group, view:{pos:[0, 13.5, 38], tgt:[0, 12.4, 0], span:[26, 27]},
+  update(dt, t) { f.update(dt, t); },
+  action() { clearTimeout(timer); f.toggle(); sync(); },
+  scan() { f.toggleScan(); sync(); },
+  enter() { clearTimeout(timer); if (!f.assembled) timer = setTimeout(() => { f.assemble(); sync(); }, 1700); },
+  leave() { clearTimeout(timer); }
+ };
+ $('fgo').onclick = () => sc.action(); $('fscan').onclick = () => sc.scan();
+ sync(); scenes.push(sc);
+}
+
 scenes.forEach((s, i) => { s.g.position.x = i * SP; scene.add(s.g); });
 
 /* ---------- navigation ---------- */
@@ -557,7 +576,8 @@ const icons = ['<path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3
  '<path d="M12 22v-6M12 3l6 9H6zM12 8l5 8H7z"/>',
  '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
  '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
- '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/>'];
+ '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/>',
+ '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'];
 const sections = [...document.querySelectorAll('.slide')];
 $('side').innerHTML = sections.map((s, i) => `<button class="th" data-i="${i}" aria-label="Slide ${i + 1}: ${s.dataset.title}"><svg viewBox="0 0 24 24">${icons[i]}</svg><span><b>${i + 1}</b>${s.dataset.title}</span></button>`).join('');
 const thumbs = [...document.querySelectorAll('.th')];
@@ -581,6 +601,7 @@ let hideT;
 function go(i, instant) {
  i = Math.max(0, Math.min(scenes.length - 1, i)); if (i === cur) return;
  const prev = cur; cur = i;
+ scenes[prev]?.leave?.(); scenes[i].enter?.();
  sections.forEach((s, k) => s.classList.toggle('on', k === i));
  thumbs.forEach((t, k) => t.setAttribute('aria-current', k === i));
  thumbs[i].scrollIntoView({block:'nearest', inline:'nearest'});
@@ -598,6 +619,7 @@ addEventListener('keydown', e => {
  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
  else if (e.key === ' ') { e.preventDefault(); if (t.matches?.('button')) t.blur(); scenes[cur].action(); }
+ else if ((e.key === 'q' || e.key === 'Q') && scenes[cur].scan) scenes[cur].scan();
  else if (e.key === 'Home') go(0); else if (e.key === 'End') go(scenes.length - 1);
 });
 addEventListener('hashchange', () => { const m = /^#slide-(\d)$/.exec(location.hash); if (m) go(+m[1] - 1); });
